@@ -2,6 +2,246 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Torrent": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent"
+          }
+        }
+      }
+    },
+    "Open a torrent file (⌘O)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent dosyası aç (⌘O)"
+          }
+        }
+      }
+    },
+    "Open Torrent File…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent Dosyası Aç…"
+          }
+        }
+      }
+    },
+    "Couldn’t import torrent file": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent dosyası içe aktarılamadı"
+          }
+        }
+      }
+    },
+    "Choose torrent files": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent dosyalarını seçin"
+          }
+        }
+      }
+    },
+    "Select All": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü Seç"
+          }
+        }
+      }
+    },
+    "Deselect All": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimi Kaldır"
+          }
+        }
+      }
+    },
+    "Download Selected Files": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen Dosyaları İndir"
+          }
+        }
+      }
+    },
+    "%lld files · %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dosya · %@"
+          }
+        }
+      }
+    },
+    "Unselected files may contain small shared pieces needed to verify selected files.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilmeyen dosyalarda, seçilenleri doğrulamak için gereken küçük ortak parçalar bulunabilir."
+          }
+        }
+      }
+    },
+    "Fetching torrent file list…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent dosya listesi alınıyor…"
+          }
+        }
+      }
+    },
+    "Torrent metadata could not be read.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent bilgileri okunamadı."
+          }
+        }
+      }
+    },
+    "Invalid or unsupported torrent metadata.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent bilgileri geçersiz veya desteklenmiyor."
+          }
+        }
+      }
+    },
+    "Select at least one torrent file.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En az bir torrent dosyası seçin."
+          }
+        }
+      }
+    },
+    "Magnet links": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnet bağlantıları"
+          }
+        }
+      }
+    },
+    "Use MC for magnet links": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnet bağlantılarını MC ile aç"
+          }
+        }
+      }
+    },
+    "MC now opens magnet links. Your browser may ask before opening the app.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnet bağlantıları artık MC ile açılır. Tarayıcınız uygulamayı açmadan önce onay isteyebilir."
+          }
+        }
+      }
+    },
+    "Magnet links use aria2c (brew install aria2). Choose torrent files before downloading; uploading stops when complete.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnet bağlantıları aria2c kullanır (brew install aria2). İndirmeden önce torrent dosyalarını seçebilirsiniz; tamamlanınca yükleme durur."
+          }
+        }
+      }
+    },
+    "One HTTP(S) URL or magnet link per line; use the button for .torrent files.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her satıra bir HTTP(S) adresi veya magnet bağlantısı girin; .torrent dosyaları için düğmeyi kullanın."
+          }
+        }
+      }
+    },
+    "Magnet links use aria2c (brew install aria2). All torrent files are downloaded; uploading stops when complete.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnet bağlantıları aria2c kullanır (brew install aria2). Torrentteki tüm dosyalar indirilir; tamamlanınca yükleme durur."
+          }
+        }
+      }
+    },
+    "Enter valid HTTP(S) URLs or BitTorrent v1 magnet links.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli HTTP(S) adresleri veya BitTorrent v1 magnet bağlantıları girin."
+          }
+        }
+      }
+    },
+    "Invalid BitTorrent v1 magnet link.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçersiz BitTorrent v1 magnet bağlantısı."
+          }
+        }
+      }
+    },
+    "aria2c is required for torrents. Install it with Homebrew: brew install aria2, then resume this download.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrentler için aria2c gerekir. Homebrew ile brew install aria2 komutunu çalıştırın, ardından bu indirmeye devam edin."
+          }
+        }
+      }
+    },
+    "aria2c exited with code %d. See the download log for details.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aria2c %d koduyla sonlandı. Ayrıntılar için indirme günlüğüne bakın."
+          }
+        }
+      }
+    },
     "Queued": {
       "localizations": {
         "tr": {
@@ -2432,16 +2672,6 @@
         }
       }
     },
-    "Pin MC Download Manager to the toolbar (puzzle icon ▸ pin). Its popup should show “Connected”. Downloads of the captured file types are now handed to the app.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MC Download Manager'ı araç çubuğuna sabitleyin (yapboz simgesi ▸ sabitle). Açılır penceresi “Bağlı” göstermeli. Yakalanan dosya türlerindeki indirmeler artık uygulamaya aktarılır."
-          }
-        }
-      }
-    },
     "Waiting for the extension to connect (it connects right after loading)": {
       "localizations": {
         "tr": {
@@ -3142,12 +3372,402 @@
         }
       }
     },
-    "The guided setup walks you through each installed browser one at a time: Safari (built in, just enable it), Google Chrome and Brave (loaded from a folder), Firefox (signed add-on, one click).": {
+    "Download in the browser instead?": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rehberli kurulum, kurulu her tarayıcıda sizi adım adım yönlendirir: Safari (yerleşik, yalnızca etkinleştirin), Google Chrome ve Brave (klasörden yüklenir), Firefox (imzalı eklenti, tek tık)."
+            "value": "Bunun yerine tarayıcıda indirilsin mi?"
+          }
+        }
+      }
+    },
+    "“%@” could not be downloaded: %@\n\nSome sites (for example WeTransfer) only allow their downloads in a browser. MC Download Manager can hand this download back to the browser.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” indirilemedi: %@\n\nBazı siteler (örneğin WeTransfer) dosyalarının yalnızca tarayıcıda indirilmesine izin verir. MC Download Manager bu indirmeyi tarayıcıya geri aktarabilir."
+          }
+        }
+      }
+    },
+    "Download in Browser": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcıda İndir"
+          }
+        }
+      }
+    },
+    "Retry Here": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada Yeniden Dene"
+          }
+        }
+      }
+    },
+    "Always leave downloads from %@ to the browser": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ indirmelerini her zaman tarayıcıya bırak"
+          }
+        }
+      }
+    },
+    "Sites left to the browser": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcıya bırakılan siteler"
+          }
+        }
+      }
+    },
+    "Downloads from these sites are not captured; the browser downloads them itself. Add a site from the extension's menu (“Leave this site's downloads to the browser”) or when a download fails.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sitelerden yapılan indirmeler yakalanmaz; tarayıcı kendisi indirir. Site eklemek için eklenti menüsündeki “… indirmelerini tarayıcıya bırak” seçeneğini kullanın ya da bir indirme başarısız olduğunda çıkan soruda işaretleyin."
+          }
+        }
+      }
+    },
+    "No sites": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site yok"
+          }
+        }
+      }
+    },
+    "Capture downloads from this site again": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sitenin indirmelerini yeniden yakala"
+          }
+        }
+      }
+    },
+    "%lld downloads": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld indirme"
+          }
+        }
+      }
+    },
+    "Start Download": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirmeyi Başlat"
+          }
+        }
+      }
+    },
+    "The guided setup walks you through each installed browser one at a time: Safari (built in, just enable it), Google Chrome, Brave and Opera (loaded from a folder), Firefox (signed add-on, one click).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehberli kurulum, kurulu her tarayıcıda sizi adım adım yönlendirir: Safari (yerleşik, yalnızca etkinleştirin), Google Chrome, Brave ve Opera (klasörden yüklenir), Firefox (imzalı eklenti, tek tık)."
+          }
+        }
+      }
+    },
+    "Pin MC Download Manager to the toolbar (extensions icon ▸ pin). Its popup should show “Connected”. Downloads of the captured file types are now handed to the app.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC Download Manager'ı araç çubuğuna sabitleyin (uzantılar simgesi ▸ sabitle). Açılır penceresi “Bağlı” göstermeli. Yakalanan dosya türlerindeki indirmeler artık uygulamaya aktarılır."
+          }
+        }
+      }
+    },
+    "an older version": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eski bir sürüm"
+          }
+        }
+      }
+    },
+    "The %@ extension is out of date": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ eklentisi güncel değil"
+          }
+        }
+      }
+    },
+    "%@ runs extension %@, this app comes with %@. Install the new add-on: Firefox asks you to confirm.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, eklentinin %2$@ sürümünü çalıştırıyor; bu uygulama %3$@ sürümüyle geliyor. Yeni eklentiyi kurun, Firefox onayınızı isteyecek."
+          }
+        }
+      }
+    },
+    "%@ runs extension %@, this app comes with %@. The extension folder has been updated; click the reload icon (↻) of MC Download Manager on the extensions page, or restart %@.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, eklentinin %2$@ sürümünü çalıştırıyor; bu uygulama %3$@ sürümüyle geliyor. Eklenti klasörü güncellendi; eklentiler sayfasında MC Download Manager'ın yenile simgesine (↻) tıklayın ya da %4$@ tarayıcısını yeniden başlatın."
+          }
+        }
+      }
+    },
+    "Open Extensions Page": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentiler Sayfasını Aç"
+          }
+        }
+      }
+    },
+    "Update needed (%@ → %@)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme gerekli (%1$@ → %2$@)"
+          }
+        }
+      }
+    },
+    "Connected (%@)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı (%@)"
+          }
+        }
+      }
+    },
+    "Files from an older version": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eski sürüme ait dosyalar"
+          }
+        }
+      }
+    },
+    "Files prepared, not connected": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalar hazır, bağlı değil"
+          }
+        }
+      }
+    },
+    "Files are ready (version %@)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalar hazır (sürüm %@)"
+          }
+        }
+      }
+    },
+    "The folder holds an older version — click “Prepare Files”": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasörde eski bir sürüm var — “Dosyaları Hazırla”ya tıklayın"
+          }
+        }
+      }
+    },
+    "The browser still runs an older version. Click the reload icon (↻) of MC Download Manager on the extensions page, or restart the browser.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcı hâlâ eski sürümü çalıştırıyor. Eklentiler sayfasında MC Download Manager'ın yenile simgesine (↻) tıklayın ya da tarayıcıyı yeniden başlatın."
+          }
+        }
+      }
+    },
+    "Connected, but the extension is out of date (%@ → %@)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı, ancak eklenti güncel değil (%1$@ → %2$@)"
+          }
+        }
+      }
+    },
+    "Updating yt-dlp…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yt-dlp güncelleniyor…"
+          }
+        }
+      }
+    },
+    "Checking for yt-dlp updates…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yt-dlp güncellemesi denetleniyor…"
+          }
+        }
+      }
+    },
+    "Keep yt-dlp up to date automatically": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yt-dlp'yi otomatik olarak güncel tut"
+          }
+        }
+      }
+    },
+    "Checks for a new yt-dlp release when the app starts and installs it before the next video download. Not used with a custom yt-dlp path.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama açılırken yeni bir yt-dlp sürümü olup olmadığını denetler ve varsa bir sonraki video indirmesinden önce kurar. Özel bir yt-dlp yolu kullanılıyorsa devre dışıdır."
+          }
+        }
+      }
+    },
+    "Change…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değiştir…"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seç"
+          }
+        }
+      }
+    },
+    "Waiting for aria2…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aria2 bekleniyor…"
+          }
+        }
+      }
+    },
+    "Installing aria2…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aria2 kuruluyor…"
+          }
+        }
+      }
+    },
+    "Install aria2 for torrent downloads?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrent indirmeleri için aria2 kurulsun mu?"
+          }
+        }
+      }
+    },
+    "MC Download Manager uses aria2, an open-source download tool, for magnet links and .torrent files. It can install aria2 now with Homebrew (brew install aria2); this takes a minute or two.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC Download Manager, magnet bağlantıları ve .torrent dosyaları için açık kaynaklı indirme aracı aria2'yi kullanır. aria2 şimdi Homebrew ile kurulabilir (brew install aria2); bu bir iki dakika sürer."
+          }
+        }
+      }
+    },
+    "Install aria2": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aria2'yi Kur"
+          }
+        }
+      }
+    },
+    "MC Download Manager uses aria2, an open-source download tool, for magnet links and .torrent files. Install Homebrew from brew.sh, run “brew install aria2” in Terminal, then resume the download.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC Download Manager, magnet bağlantıları ve .torrent dosyaları için açık kaynaklı indirme aracı aria2'yi kullanır. brew.sh adresinden Homebrew'u kurun, Terminal'de “brew install aria2” komutunu çalıştırın ve indirmeyi sürdürün."
+          }
+        }
+      }
+    },
+    "Open brew.sh": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brew.sh'yi Aç"
+          }
+        }
+      }
+    },
+    "aria2 could not be installed. See the download log, or run “brew install aria2” in Terminal and resume this download.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aria2 kurulamadı. İndirme günlüğüne bakın ya da Terminal'de “brew install aria2” komutunu çalıştırıp bu indirmeyi sürdürün."
           }
         }
       }

@@ -90,7 +90,8 @@ struct ContentView: View {
                         .tag(SidebarItem.category(c))
                 }
             } label: {
-                Label("All", systemImage: "folder").font(.headline).tag(SidebarItem.all)
+                Label("All", systemImage: "folder").font(.headline)
+                    .badge(count(for: .all)).tag(SidebarItem.all)
             }
             Label("Finished", systemImage: "checkmark.circle").font(.headline)
                 .badge(count(for: .finished)).tag(SidebarItem.finished)
@@ -117,6 +118,9 @@ struct ContentView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             Button { showAdd = true } label: { Label("Add URL", systemImage: "link.badge.plus") }
                 .help("Add a download by URL (⌘N)")
+            Button { AppDelegate.openTorrentFile() } label: { Label("Torrent", image: "Torrent") }
+                .help("Open a torrent file (⌘O)")
+                .accessibilityLabel("Open Torrent File…")
             Button { store.resumeAll() } label: { Label("Start Queue", systemImage: "play") }
                 .help("Resume paused and failed downloads")
             Button { store.pauseAll() } label: { Label("Stop All", systemImage: "stop") }
@@ -200,12 +204,21 @@ struct ContentView: View {
         } else {
             Button("Open Download Window") { ids.forEach { DetailWindowManager.shared.show(id: $0, store: store) } }
             Divider()
+            if items.contains(where: { $0.state == .queued }) {
+                Button("Start Download") { ids.forEach { store.start($0) } }
+            }
             if items.contains(where: { $0.state.isActive || $0.state == .queued }) {
                 Button("Pause") { ids.forEach { store.pause($0) } }
                 Button("Cancel") { ids.forEach { store.cancel($0) } }
             }
             if items.contains(where: { [.paused, .failed, .cancelled].contains($0.state) }) {
                 Button("Resume / Retry") { ids.forEach { store.resume($0) } }
+            }
+            if items.contains(where: { $0.kind == .file && $0.state == .failed }) {
+                Button("Download in Browser") {
+                    items.filter { $0.kind == .file && $0.state == .failed }.forEach { store.handOffToBrowser($0.id) }
+                    selection.subtract(ids)
+                }
             }
             if items.count == 1, let item = items.first {
                 Divider()

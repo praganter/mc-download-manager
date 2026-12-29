@@ -6,14 +6,19 @@ struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var server: ServerController
 
+    @State private var tab = 0
+
     var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gear") }
-            FileTypesSettings().tabItem { Label("File Types", systemImage: "doc.badge.gearshape") }
-            BrowserSettings().tabItem { Label("Browser Extensions", systemImage: "puzzlepiece.extension") }
-            VideoSettings().tabItem { Label("Video", systemImage: "film") }
+        TabView(selection: $tab) {
+            GeneralSettings().tabItem { Label("General", systemImage: "gear") }.tag(0)
+            FileTypesSettings().tabItem { Label("File Types", systemImage: "doc.badge.gearshape") }.tag(1)
+            BrowserSettings().tabItem { Label("Browser Extensions", systemImage: "puzzlepiece.extension") }.tag(2)
+            VideoSettings().tabItem { Label("Video", systemImage: "film") }.tag(3)
         }
         .frame(width: 600, height: 520)
+        // Open on General every time instead of the tab used last.
+        .onAppear { tab = 0 }
+        .onDisappear { tab = 0 }
     }
 }
 
@@ -24,6 +29,8 @@ struct GeneralSettings: View {
     @ObservedObject private var updater = UpdateChecker.shared
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
+    @State private var magnetMessage: String?
+    @State private var settingMagnetHandler = false
 
     var body: some View {
         Form {
@@ -37,6 +44,18 @@ struct GeneralSettings: View {
                     }
                 }
                 Toggle("Organize downloads into category subfolders (Video, Music, Archives…)", isOn: $settings.organizeByCategory)
+            }
+            Section("Magnet links") {
+                Button("Use MC for magnet links") {
+                    settingMagnetHandler = true
+                    NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "magnet") { error in
+                        DispatchQueue.main.async {
+                            settingMagnetHandler = false
+                            magnetMessage = error?.localizedDescription ?? String(localized: "MC now opens magnet links. Your browser may ask before opening the app.")
+                        }
+                    }
+                }.disabled(settingMagnetHandler)
+                if let magnetMessage { Text(magnetMessage).font(.caption).textSelection(.enabled) }
             }
             Section("Connections") {
                 Slider(value: Binding(get: { Double(settings.segmentCount) },
@@ -134,7 +153,7 @@ struct BrowserSettings: View {
     var body: some View {
         Form {
             Section("Browser extensions") {
-                Text("The guided setup walks you through each installed browser one at a time: Safari (built in, just enable it), Google Chrome and Brave (loaded from a folder), Firefox (signed add-on, one click).")
+                Text("The guided setup walks you through each installed browser one at a time: Safari (built in, just enable it), Google Chrome, Brave and Opera (loaded from a folder), Firefox (signed add-on, one click).")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button { ExtensionWizardWindow.shared.show(server: server) } label: {
@@ -156,6 +175,24 @@ struct BrowserSettings: View {
                     Button("Show Plugin Folder") {
                         try? FileManager.default.createDirectory(at: BrowserIntegration.pluginsRoot, withIntermediateDirectories: true)
                         BrowserIntegration.revealInFinder(BrowserIntegration.pluginsRoot)
+                    }
+                }
+            }
+            Section("Sites left to the browser") {
+                Text("Downloads from these sites are not captured; the browser downloads them itself. Add a site from the extension's menu (“Leave this site's downloads to the browser”) or when a download fails.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if settings.browserOnlySites.isEmpty {
+                    Text("No sites").foregroundStyle(.secondary)
+                }
+                ForEach(settings.browserOnlySites, id: \.self) { site in
+                    HStack {
+                        Text(site)
+                        Spacer()
+                        Button(role: .destructive) { settings.setBrowserOnly(site, false) } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Capture downloads from this site again")
                     }
                 }
             }
@@ -188,10 +225,23 @@ struct BrowserSettings: View {
             } else {
                 Text("…").foregroundStyle(.secondary)
             }
+        } else if connected && server.isExtensionOutdated(b.rawValue) {
+            HStack(spacing: 8) {
+                Label("Update needed (\(server.extensionVersions[b.rawValue].flatMap { $0.isEmpty ? nil : $0 } ?? "?") → \(BrowserIntegration.bundledExtensionVersion))",
+                      systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Button(b == .firefox ? "Add to Firefox" : "Open Extensions Page") {
+                    if b == .firefox { BrowserIntegration.installFirefoxAddon() } else {
+                        if !BrowserIntegration.filesUpToDate(for: b) { try? BrowserIntegration.prepareFiles(for: b) }
+                        BrowserIntegration.openExtensionsPage(in: b)
+                    }
+                }
+            }
         } else if connected {
-            Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Connected (\(server.extensionVersions[b.rawValue] ?? ""))", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        } else if b.isChromium && BrowserIntegration.filesPrepared(for: b) && !BrowserIntegration.filesUpToDate(for: b) {
+            Label("Files from an older version", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
         } else if BrowserIntegration.filesPrepared(for: b) {
-            Label("Files prepared, not loaded yet", systemImage: "circle.dashed").foregroundStyle(.secondary)
+            Label("Files prepared, not connected", systemImage: "circle.dashed").foregroundStyle(.secondary)
         } else {
             Label("Not installed", systemImage: "circle.dashed").foregroundStyle(.secondary)
         }
@@ -259,6 +309,9 @@ struct VideoSettings: View {
                 }
                 if let m = installer.message { Text(m).font(.caption).foregroundStyle(.secondary) }
                 Text("yt-dlp and ffmpeg are bundled with the app. “Update” downloads the latest yt-dlp release from GitHub into Application Support and uses it instead of the bundled copy. Update when YouTube downloads stop working.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Keep yt-dlp up to date automatically", isOn: $settings.autoUpdateYtDlp)
+                Text("Checks for a new yt-dlp release when the app starts and installs it before the next video download. Not used with a custom yt-dlp path.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     TextField("Custom yt-dlp path (empty = bundled)", text: $settings.ytdlpPath)

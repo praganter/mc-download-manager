@@ -155,7 +155,14 @@ public sealed partial class SegmentedDownloader(SegmentedDownloader.Configuratio
             using (resp)
             {
                 int status = (int)resp.StatusCode;
-                if (status is < 200 or > 299) throw new HttpStatusError(status);
+                if (status is < 200 or > 299)
+                {
+                    if (status is 408 or 425 or 429 or 500 or 502 or 503 or 504) throw new HttpStatusError(status);
+                    // Some sites refuse Range even for a probe. Use one ordinary GET, including its metadata.
+                    resp.Dispose();
+                    await FallbackToSingleAsync();
+                    return;
+                }
 
                 if (status == 206 && resp.Content.Headers.ContentRange?.Length is long t)
                 {
@@ -328,7 +335,7 @@ public sealed partial class SegmentedDownloader(SegmentedDownloader.Configuratio
                     case 206: break;
                     case 200: return new(i, Outcome.Fallback);
                     case 408 or 425 or 429 or 500 or 502 or 503 or 504: return new(i, Outcome.Throttle, Status: status);
-                    default: throw new HttpStatusError(status);
+                    default: return new(i, Outcome.Fallback);
                 }
                 gotResponse = true;
                 await using var stream = await resp.Content.ReadAsStreamAsync(idle.Token);
@@ -378,13 +385,15 @@ public sealed partial class SegmentedDownloader(SegmentedDownloader.Configuratio
         idle.CancelAfter(IdleTimeout);
         await WithTimeout(async () =>
         {
-            var (resp, _) = await SendAsync(null, idle.Token);
+            var (resp, finalUrl) = await SendAsync(null, idle.Token);
             using (resp)
             {
                 int status = (int)resp.StatusCode;
                 if (status is < 200 or > 299) throw new HttpStatusError(status);
                 // The real GET may differ from the probe (dynamic responses); trust its Content-Length.
                 long total = resp.Content.Headers.ContentLength ?? -1;
+                var disposition = resp.Content.Headers.TryGetValues("Content-Disposition", out var cd) ? string.Join(", ", cd) : null;
+                OnProbe?.Invoke(new(total, false, FileNameFromContentDisposition(disposition), resp.Content.Headers.ContentType?.MediaType, finalUrl));
                 await using var stream = await resp.Content.ReadAsStreamAsync(idle.Token);
                 var buffer = new byte[81920];
                 while (true)

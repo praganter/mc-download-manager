@@ -25,6 +25,7 @@ public static class NativeHost
         @"Software\Google\Chrome\NativeMessagingHosts",
         @"Software\Microsoft\Edge\NativeMessagingHosts",
         @"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts",
+        @"Software\Opera Software\NativeMessagingHosts",
         @"Software\Chromium\NativeMessagingHosts",
     ];
     const string FirefoxKey = @"Software\Mozilla\NativeMessagingHosts";

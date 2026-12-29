@@ -11,12 +11,14 @@ public static class Program
         // The browser starts this exe as its native messaging host: answer on stdin/stdout, no UI.
         if (NativeHost.IsHostInvocation(args)) return NativeHost.Serve();
 
-        bool background = args.Contains("--background");
+        var input = args.FirstOrDefault(TorrentLinks.Accepts);
+        bool background = input == null && args.Contains("--background");
         using var mutex = new Mutex(true, @"Local\MCDownloadManager", out bool first);
         var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\MCDownloadManager.Show");
         if (!first)
         {
             // Already running: a normal launch brings its window forward, a background launch does nothing.
+            if (input != null && !TorrentLinks.Forward(input)) return 1;
             if (!background) showSignal.Set();
             return 0;
         }
@@ -54,7 +56,8 @@ public sealed class App : Application
         ClipboardWatcher.Start(Store, Settings);
         UpdateChecker.Shared.Start(Store, Settings);
         TrayIcon.Create(Store, Server);
-        Task.Run(NativeHost.Register);
+        Task.Run(() => { BrowserIntegration.RefreshPrepared(); NativeHost.Register(); });
+        _ = ToolInstaller.Shared.EnsureCurrent(Settings, checkOnly: true);
         LoginItem.RegisterByDefaultIfNeeded();
         if (Settings.OnboardingDone) Store.PrepareDownloadFolder();
 
@@ -63,10 +66,14 @@ public sealed class App : Application
         // First launch always shows the window (onboarding).
         bool startsHidden = Settings.OnboardingDone && (background || Settings.StartInTray);
         if (!startsHidden) ShowMainWindow();
+        _ = TorrentLinks.Listen(Dispatcher);
+        if (e.Args.FirstOrDefault(TorrentLinks.Accepts) is { } input)
+            Dispatcher.BeginInvoke(() => TorrentLinks.Open(input));
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Server.Stop();
         Store.Shutdown();
         TrayIcon.Dispose();
         base.OnExit(e);

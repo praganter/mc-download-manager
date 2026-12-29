@@ -6,9 +6,10 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <StackPanel Margin="20">
         <TextBlock Style="{StaticResource Title}" Text="{l:T 'New Download'}"/>
-        <TextBlock Style="{StaticResource Caption}" Text="{l:T 'One URL per line.'}" Margin="0,4,0,8"/>
+        <TextBlock Style="{StaticResource Caption}" Text="{l:T 'One URL or magnet link per line.'}" Margin="0,4,0,8"/>
         <TextBox x:Name="UrlBox" Height="120" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Consolas"
                  VerticalScrollBarVisibility="Auto" TextChanged="UrlBox_Changed"/>
+        <Button HorizontalAlignment="Left" Margin="0,10,0,0" Content="{l:T 'Open Torrent File…'}" Click="Torrent_Click"/>
         <CheckBox x:Name="VideoBox" Content="{l:T 'Download video from page (yt-dlp)'}" Margin="0,12,0,0" Click="VideoBox_Click"/>
         <StackPanel x:Name="SegmentsRow" Orientation="Horizontal" Margin="0,10,0,0">
             <TextBlock Text="{l:T 'Connections'}" VerticalAlignment="Center" Margin="0,0,10,0"/>

@@ -11,7 +11,7 @@ public sealed class UpdateChecker : INotifyPropertyChanged
     public static UpdateChecker Shared { get; } = new();
 
     /// GitHub repository the Windows releases are published to.
-    public const string Repo = "mstcvk/mc-download-manager-windows";
+    public const string Repo = "praganter/mc-download-manager";
     public static readonly Uri ReleasesPage = new($"https://github.com/{Repo}/releases/latest");
 
     public string? LatestVersion { get; private set; }

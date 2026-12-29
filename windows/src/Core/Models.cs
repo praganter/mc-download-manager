@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace MCDM;
 
 [JsonConverter(typeof(JsonStringEnumConverter<DownloadKind>))]
-public enum DownloadKind { File, Video }
+public enum DownloadKind { File, Video, Torrent }
 
 [JsonConverter(typeof(JsonStringEnumConverter<DownloadState>))]
 public enum DownloadState { Queued, Probing, Downloading, Paused, Completed, Failed, Cancelled }
@@ -59,6 +59,14 @@ public sealed class DownloadItem : INotifyPropertyChanged
     public string? FinalPath { get; set; }
     public int RequestedSegments { get; set; }      // 0 = value from settings
 
+    public string? SourceBrowser { get; set; }
+    public List<TorrentFile>? TorrentFiles { get; set; }
+    public int[]? SelectedTorrentFiles { get; set; }
+    public string? MetadataDigest { get; set; }
+    public bool WaitingForStart { get; set; }
+    [JsonIgnore] public bool ChoosingFiles => Kind == DownloadKind.Torrent && TorrentFiles != null && SelectedTorrentFiles == null;
+    [JsonIgnore] public int? LastHttpStatus { get; set; }
+
     // Not persisted
     [JsonIgnore] public double Speed { get; set; }
     [JsonIgnore] public string Log { get; set; } = "";
@@ -91,12 +99,13 @@ public sealed class DownloadItem : INotifyPropertyChanged
             switch (State)
             {
                 case DownloadState.Completed: return L.T("Completed");
-                case DownloadState.Queued: return L.T("Added");
+                case DownloadState.Queued: return WaitingForStart ? L.T("Not started") : State.Label();
+                case DownloadState.Paused when ChoosingFiles: return L.T("Select files");
                 case DownloadState.Failed: return L.T("Error: %@", ErrorMessage ?? "");
                 case DownloadState.Cancelled: return L.T("Cancelled");
                 default:
                     var pct = TotalBytes > 0 ? $"{(int)(Progress * 100)}% " : "";
-                    if (Kind == DownloadKind.Video && State == DownloadState.Downloading && Stage.Length > 0) return pct + Stage;
+                    if (Kind != DownloadKind.File && State == DownloadState.Downloading && Stage.Length > 0) return pct + Stage;
                     return pct + State.Label();
             }
         }
@@ -116,7 +125,7 @@ public sealed class HttpStatusError(int status) : Exception(L.T("Server returned
 
 // MARK: - Category
 
-public enum FileCategory { Image, Music, Video, Apps, Document, Compressed, Other }
+public enum FileCategory { Image, Music, Video, Apps, Document, Compressed, Other, Torrent }
 
 public static class FileCategories
 {
@@ -124,6 +133,7 @@ public static class FileCategories
 
     public static string Label(this FileCategory c) => c switch
     {
+        FileCategory.Torrent => "Torrent",
         FileCategory.Image => L.T("Images"),
         FileCategory.Music => L.T("Music"),
         FileCategory.Video => L.T("Video"),
@@ -136,6 +146,7 @@ public static class FileCategories
     /// Segoe Fluent Icons glyphs.
     public static string Glyph(this FileCategory c) => c switch
     {
+        FileCategory.Torrent => "\uE896",
         FileCategory.Image => "",
         FileCategory.Music => "",
         FileCategory.Video => "",
@@ -157,6 +168,7 @@ public static class FileCategories
 
     public static FileCategory Detect(string fileName, DownloadKind kind)
     {
+        if (kind == DownloadKind.Torrent) return FileCategory.Torrent;
         if (kind == DownloadKind.Video) return FileCategory.Video;
         var ext = Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant();
         if (ext.Length == 0) return FileCategory.Other;

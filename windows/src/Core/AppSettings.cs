@@ -49,6 +49,26 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// The user chose "Don't ask again" on the deno install prompt for YouTube downloads.
     public bool DenoPromptSuppressed { get => denoPromptSuppressed; set => Set(ref denoPromptSuppressed, value); }
 
+    public List<string> BrowserOnlySites { get; set; } = [];
+
+    public static string? SiteKey(string? input)
+    {
+        var host = input?.Trim().TrimEnd('.').ToLowerInvariant();
+        if (string.IsNullOrEmpty(host) || Uri.CheckHostName(host) == UriHostNameType.Unknown) return null;
+        return host.StartsWith("www.", StringComparison.Ordinal) ? host[4..] : host;
+    }
+
+    public void SetBrowserOnly(string host, bool enabled)
+    {
+        if (SiteKey(host) is not string key) return;
+        if (enabled)
+        {
+            if (!BrowserOnlySites.Contains(key)) BrowserOnlySites.Add(key);
+        }
+        else BrowserOnlySites.RemoveAll(s => key == s || key.EndsWith("." + s, StringComparison.Ordinal));
+        Touch(nameof(BrowserOnlySites));
+    }
+
     // Bookkeeping that is not shown in the UI
     public List<string> ChromiumExtensionIds { get; set; } = [];
     public DateTime? LastUpdateCheck { get; set; }
@@ -97,7 +117,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     /// Lists are mutated in place by the UI; call this afterwards.
     public void Touch(string name)
     {
-        Save();
+        if (!loading) Save();
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 

@@ -1,0 +1,17 @@
+MC Download Manager for Windows
+See LICENSE for the application (MIT). Tools are separate executables.
+
+aria2c 1.37.0 - GNU GPL v2 or later
+Source: https://github.com/aria2/aria2/releases/tag/release-1.37.0
+License: Tools/aria2-COPYING.txt
+
+yt-dlp (Windows standalone executable)
+https://github.com/yt-dlp/yt-dlp/releases
+https://github.com/yt-dlp/yt-dlp#license
+
+FFmpeg (Windows GPL build from yt-dlp/FFmpeg-Builds)
+https://github.com/yt-dlp/FFmpeg-Builds/releases
+https://ffmpeg.org/legal.html
+
+.NET runtime and WebView2 retain their own licenses.
+See https://github.com/dotnet/runtime and https://www.nuget.org/packages/Microsoft.Web.WebView2.

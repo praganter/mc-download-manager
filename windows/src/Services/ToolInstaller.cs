@@ -89,6 +89,58 @@ public sealed partial class ToolInstaller : INotifyPropertyChanged
         Changed();
     }
 
+    readonly SemaphoreSlim updateGate = new(1, 1);
+    public string? AvailableVersion => latest;
+    DateTime lastCheck;
+    string? latest;
+
+    // The startup check only asks for the version. Concurrent video requests share one update.
+    public async Task EnsureCurrent(AppSettings settings, bool checkOnly = false)
+    {
+        if (!settings.CheckForUpdates || !string.IsNullOrWhiteSpace(settings.YtdlpPath)) return;
+        await updateGate.WaitAsync();
+        try
+        {
+            if (DateTime.UtcNow - lastCheck > TimeSpan.FromHours(12))
+            {
+                lastCheck = DateTime.UtcNow;
+                latest = null;
+                await CheckVersionAsync();
+                Changed();
+            }
+            if (checkOnly || latest == null || Busy || !string.IsNullOrWhiteSpace(settings.YtdlpPath)) return;
+            var desired = latest;
+            latest = null;
+            if (VideoDownloader.LocateYtDlp("") is not { } path ||
+                (path != UserYtDlpPath && path != Path.Combine(VideoDownloader.ToolsDirectory, "yt-dlp.exe"))) return;
+            await UpdateIfNeeded(path, desired);
+        }
+        catch (Exception ex) { Message = ex.Message; Changed(); } // A failed update must not block downloads.
+        finally { updateGate.Release(); }
+    }
+
+    async Task CheckVersionAsync()
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("MCDownloadManager/" + ServerController.Version);
+        var response = await http.GetStringAsync("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest");
+        using var doc = System.Text.Json.JsonDocument.Parse(response);
+        var tag = doc.RootElement.GetProperty("tag_name").GetString();
+        var path = VideoDownloader.LocateYtDlp("");
+        if (path == null || (path != UserYtDlpPath && path != Path.Combine(VideoDownloader.ToolsDirectory, "yt-dlp.exe"))) return;
+        var current = await Task.Run(() => Version(path));
+        if (tag != null && current != null && UpdateChecker.IsNewer(tag, current)) latest = tag;
+    }
+
+    async Task UpdateIfNeeded(string path, string desired)
+    {
+        var current = await Task.Run(() => Version(path));
+        if (Busy || current == null || !UpdateChecker.IsNewer(desired, current)) return;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        InstallOrUpdateYtDlp(_ => done.TrySetResult());
+        await done.Task;
+    }
+
     /// Downloads yt-dlp.exe, verifies it runs, and installs it to %APPDATA%.
     public void InstallOrUpdateYtDlp(Action<Exception?> completion)
     {
@@ -100,12 +152,13 @@ public sealed partial class ToolInstaller : INotifyPropertyChanged
             if (error != null) { Finish(error, null, isDeno: false, completion); return; }
             Message = L.T("Verifying…");
             Changed();
-            Task.Run(() =>
+            Task.Run(async () =>
             {
                 Exception? e = null;
                 string? v = null;
                 try
                 {
+                    await VerifyChecksum(tmp, new Uri(YtDlpUrl, "SHA2-256SUMS"), "yt-dlp.exe");
                     var exe = tmp + ".exe";
                     File.Move(tmp, exe, true);
                     lock (versionCache) versionCache.Remove(exe);
@@ -181,14 +234,17 @@ public sealed partial class ToolInstaller : INotifyPropertyChanged
 
     /// Compares the file's SHA-256 with the hash in the published checksum file (either `<hash>  <name>` or the
     /// PowerShell Get-FileHash table deno uses for its Windows builds).
-    static async Task VerifyChecksum(string file, Uri sumUrl)
+    static async Task VerifyChecksum(string file, Uri sumUrl, string? name = null)
     {
         string? expected = null;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd(DownloadStore.DefaultUserAgent);
-            expected = Sha256Token().Match(await http.GetStringAsync(sumUrl)).Value.ToLowerInvariant();
+            var content = await http.GetStringAsync(sumUrl);
+            if (name != null)
+                content = content.Split('\n').FirstOrDefault(line => line.TrimEnd().EndsWith(" " + name, StringComparison.Ordinal)) ?? "";
+            expected = Sha256Token().Match(content).Value.ToLowerInvariant();
         }
         catch { }
         if (string.IsNullOrEmpty(expected)) throw new DownloadFailure(L.T("Could not fetch the checksum for verification."));
@@ -204,7 +260,7 @@ public sealed partial class ToolInstaller : INotifyPropertyChanged
         if (error == null)
         {
             if (isDeno) { DenoVersion = version; Message = L.T("%@ installed.", version ?? "deno"); }
-            else { InstalledVersion = version; Message = L.T("yt-dlp %@ installed.", version ?? ""); }
+            else { latest = null; InstalledVersion = version; Message = L.T("yt-dlp %@ installed.", version ?? ""); }
         }
         else
         {

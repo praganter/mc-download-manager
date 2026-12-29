@@ -15,7 +15,10 @@
                         <TextBlock Text="{l:T 'Add URL'}"/>
                     </StackPanel>
                 </Button>
-                <Button Click="StartQueue_Click" ToolTip="{l:T 'Resume paused and failed downloads'}" Margin="0,0,6,0">
+                <Button Click="Torrent_Click" ToolTip="{l:T 'Open Torrent File…'}" Margin="0,0,6,0">
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;"/>
+                </Button>
+                <Button Click="StartQueue_Click" ToolTip="{l:T 'Start queued, paused and failed downloads'}" Margin="0,0,6,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE768;" Margin="0,0,6,0"/>
                         <TextBlock Text="{l:T 'Start Queue'}"/>
@@ -40,7 +43,7 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="240" TextChanged="Search_Changed"
+            <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="196" TextChanged="Search_Changed"
                      ToolTip="{l:T 'Search in the list'}"/>
         </DockPanel>
 

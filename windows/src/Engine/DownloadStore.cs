@@ -13,6 +13,7 @@ public sealed class NewDownloadRequest(Uri url)
 {
     public Uri Url { get; } = url;
     public string? FileName { get; set; }
+    public string? SourceBrowser { get; set; }
     public string? Referer { get; set; }
     public string? UserAgent { get; set; }
     public string? CookieHeader { get; set; }
@@ -23,7 +24,7 @@ public sealed class NewDownloadRequest(Uri url)
 }
 
 /// State of all downloads, the queue and persistence. Used on the UI thread only.
-public sealed class DownloadStore : INotifyPropertyChanged
+public sealed partial class DownloadStore : INotifyPropertyChanged
 {
     public ObservableCollection<DownloadItem> Items { get; } = [];
     public AppSettings Settings { get; }
@@ -40,14 +41,16 @@ public sealed class DownloadStore : INotifyPropertyChanged
     readonly Dictionary<Guid, (long Bytes, DateTime Time)> samples = [];
     readonly DispatcherTimer timer, saveTimer;
     int tickCount;
-    readonly string storePath = Path.Combine(AppSettings.SupportDir, "downloads.json");
+    readonly string storePath;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public DownloadStore(AppSettings settings)
+    public DownloadStore(AppSettings settings, string? dataFolder = null)
     {
         Settings = settings;
-        Directory.CreateDirectory(AppSettings.SupportDir);
+        dataFolder ??= AppSettings.SupportDir;
+        Directory.CreateDirectory(dataFolder);
+        storePath = Path.Combine(dataFolder, "downloads.json");
         Load();
         saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); Save(); };
@@ -60,9 +63,10 @@ public sealed class DownloadStore : INotifyPropertyChanged
 
     /// Final folder for an item: base folder, plus a category subfolder when enabled.
     public string DestinationDirectory(DownloadItem item) =>
+        item.Kind == DownloadKind.Torrent ? TorrentEngine.Folder(item) :
         Settings.OrganizeByCategory ? Path.Combine(item.Directory, item.Category.Label()) : item.Directory;
 
-    public string DestinationPath(DownloadItem item) => Path.Combine(DestinationDirectory(item), item.FileName);
+    public string DestinationPath(DownloadItem item) => item.Kind == DownloadKind.Torrent ? TorrentEngine.Folder(item) : Path.Combine(DestinationDirectory(item), item.FileName);
 
     public int ActiveCount => Items.Count(i => i.State.IsActive());
     public int UnfinishedCount => Items.Count(i => !i.IsFinished);
@@ -75,7 +79,7 @@ public sealed class DownloadStore : INotifyPropertyChanged
         {
             var m = Items.Where(i => i.State.IsActive() && i.TotalBytes > 0).ToList();
             if (m.Count == 0) return null;
-            long total = m.Sum(i => i.TotalBytes), got = m.Sum(i => Math.Min(i.ReceivedBytes, i.TotalBytes));
+            double total = m.Sum(i => (double)i.TotalBytes), got = m.Sum(i => (double)Math.Min(i.ReceivedBytes, i.TotalBytes));
             return total > 0 ? (double)got / total : null;
         }
     }
@@ -98,6 +102,9 @@ public sealed class DownloadStore : INotifyPropertyChanged
 
     public DownloadItem Add(NewDownloadRequest req)
     {
+        var magnet = TorrentEngine.Normalize(req.Url);
+        if (req.Url.Scheme == "magnet" && magnet == null) throw new ArgumentException("Invalid magnet");
+        if (magnet != null) req.Kind = DownloadKind.Torrent;
         var headers = new Dictionary<string, string>(req.ExtraHeaders, StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(req.Referer)) headers["Referer"] = req.Referer;
         if (!string.IsNullOrEmpty(req.UserAgent)) headers["User-Agent"] = req.UserAgent;
@@ -109,8 +116,10 @@ public sealed class DownloadStore : INotifyPropertyChanged
 
         var item = new DownloadItem
         {
-            Url = req.Url,
-            FileName = Sanitize(name),
+            Url = magnet ?? req.Url,
+            FileName = Sanitize(magnet != null ? TorrentEngine.DisplayName(magnet) : name),
+            SourceBrowser = req.SourceBrowser,
+            WaitingForStart = !Settings.AutoStart,
             Directory = Settings.DownloadDirectory,
             Kind = req.Kind,
             Headers = new Dictionary<string, string>(headers),
@@ -130,7 +139,7 @@ public sealed class DownloadStore : INotifyPropertyChanged
         foreach (var line in text.Split('\n', '\r'))
         {
             var s = line.Trim();
-            if (!Uri.TryCreate(s, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")) continue;
+            if (!Uri.TryCreate(s, UriKind.Absolute, out var url) || !TorrentEngine.Accepts(url)) continue;
             Add(new NewDownloadRequest(url) { Kind = kind, Segments = segments });
         }
     }
@@ -143,7 +152,7 @@ public sealed class DownloadStore : INotifyPropertyChanged
         foreach (var item in Items.Reverse().ToList())
         {
             if (slots <= 0) break;
-            if (item.State != DownloadState.Queued) continue;
+            if (item.State != DownloadState.Queued || item.WaitingForStart || torrents.ContainsKey(item.Id)) continue;
             StartItem(item);
             slots--;
         }
@@ -151,7 +160,9 @@ public sealed class DownloadStore : INotifyPropertyChanged
 
     void StartItem(DownloadItem item)
     {
-        if (item.Kind == DownloadKind.Video) StartVideo(item); else StartFile(item);
+        if (item.Kind == DownloadKind.Torrent) StartTorrent(item);
+        else if (item.Kind == DownloadKind.Video) PrepareVideo(item);
+        else StartFile(item);
     }
 
     static void OnUi(Action a) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(a);
@@ -252,8 +263,11 @@ public sealed class DownloadStore : INotifyPropertyChanged
             {
                 item.State = DownloadState.Failed;
                 item.ErrorMessage = error.Message;
+                item.LastHttpStatus = (error as HttpStatusError)?.Status;
                 item.Speed = 0;
                 item.Changed();
+                if (error is HttpStatusError or HttpRequestException or TimeoutException)
+                    OfferBrowser(item);
             }
         }
         ScheduleSave();
@@ -261,6 +275,21 @@ public sealed class DownloadStore : INotifyPropertyChanged
     }
 
     // MARK: - Video (yt-dlp)
+
+    async void PrepareVideo(DownloadItem item)
+    {
+        var generation = Guid.NewGuid();
+        preparingVideos[item.Id] = generation;
+        item.State = DownloadState.Downloading;
+        item.Stage = L.T("Checking yt-dlp…");
+        item.Changed();
+        await ToolInstaller.Shared.EnsureCurrent(Settings);
+        if (preparingVideos.GetValueOrDefault(item.Id) != generation) return;
+        preparingVideos.Remove(item.Id);
+        if (item.State == DownloadState.Downloading && Items.Contains(item)) StartVideo(item);
+    }
+
+    readonly Dictionary<Guid, Guid> preparingVideos = [];
 
     void StartVideo(DownloadItem item)
     {
@@ -437,17 +466,37 @@ public sealed class DownloadStore : INotifyPropertyChanged
     {
         if (Find(id) is not { } item || !(item.State.IsActive() || item.State == DownloadState.Queued)) return;
         Update(id, i => { i.State = DownloadState.Paused; i.Speed = 0; });
-        if (downloaders.GetValueOrDefault(id) is { } dl) dl.Stop();
+        if (downloaders.Remove(id, out var dl)) dl.Stop();
+        preparingVideos.Remove(id);
+        if (torrents.TryGetValue(id, out var cancellation)) cancellation.Cancel();
         if (videoProcesses.Remove(id, out var p)) Kill(p);
         ScheduleSave();
         PumpQueue();
     }
 
+    public void SetDirectory(DownloadItem item, string folder)
+    {
+        if (item.Kind == DownloadKind.Torrent || item.State != DownloadState.Queued || item.ReceivedBytes != 0) return;
+        item.Directory = folder;
+        item.Changed();
+        ScheduleSave();
+    }
+
     public void Resume(Guid id)
     {
-        if (Find(id) is not { State: DownloadState.Paused or DownloadState.Failed or DownloadState.Cancelled }) return;
+        if (Find(id) is not { } item || item.State.IsActive() || item.State == DownloadState.Completed) return;
+        if (item.ChoosingFiles)
+        {
+            item.State = DownloadState.Paused;
+            item.Changed();
+            DetailWindows.Show(id, this);
+            return;
+        }
+        item.WaitingForStart = false;
+        item.LastHttpStatus = null;
         Update(id, i => { i.State = DownloadState.Queued; i.ErrorMessage = null; });
         cookielessVideos.Remove(id);
+        ScheduleSave();
         PumpQueue();
     }
 
@@ -455,6 +504,8 @@ public sealed class DownloadStore : INotifyPropertyChanged
     {
         if (Find(id) is not { } item) return;
         if (downloaders.Remove(id, out var dl)) dl.Stop();
+        preparingVideos.Remove(id);
+        if (torrents.TryGetValue(id, out var cancellation)) cancellation.Cancel();
         if (videoProcesses.Remove(id, out var p)) Kill(p);
         TryDelete(item.PartPath);
         Update(id, i => { i.State = DownloadState.Cancelled; i.Speed = 0; i.ReceivedBytes = 0; i.Segments = []; });
@@ -466,6 +517,8 @@ public sealed class DownloadStore : INotifyPropertyChanged
     {
         if (Find(id) is not { } item) return;
         if (downloaders.Remove(id, out var dl)) dl.Stop();
+        preparingVideos.Remove(id);
+        if (torrents.TryGetValue(id, out var cancellation)) cancellation.Cancel();
         if (videoProcesses.Remove(id, out var p)) Kill(p);
         TryDelete(item.PartPath);
         if (item.CookieFile != null) TryDelete(item.CookieFile);
@@ -485,13 +538,22 @@ public sealed class DownloadStore : INotifyPropertyChanged
         PumpQueue();
     }
 
-    public void PauseAll() { foreach (var i in Items.Where(i => i.State.IsActive() || i.State == DownloadState.Queued).ToList()) Pause(i.Id); }
-    public void ResumeAll() { foreach (var i in Items.Where(i => i.State is DownloadState.Paused or DownloadState.Failed).ToList()) Resume(i.Id); }
+    public void PauseAll()
+    {
+        foreach (var i in Items.Where(i => i.State == DownloadState.Queued).ToList()) Pause(i.Id);
+        foreach (var i in Items.Where(i => i.State.IsActive()).ToList()) Pause(i.Id);
+    }
+    public void ResumeAll()
+    {
+        foreach (var i in Items.Where(i => i.State is DownloadState.Queued or DownloadState.Paused or DownloadState.Failed).Reverse().ToList())
+            Resume(i.Id);
+    }
     public void ClearFinished() { foreach (var i in Items.Where(i => i.State is DownloadState.Completed or DownloadState.Cancelled).ToList()) Remove(i.Id); }
 
     public void RevealInExplorer(DownloadItem item)
     {
-        if (item.FinalPath != null && File.Exists(item.FinalPath))
+        if (item.Kind == DownloadKind.Torrent) Shell.Open(DestinationDirectory(item));
+        else if (item.FinalPath != null && File.Exists(item.FinalPath))
             Process.Start("explorer.exe", $"/select,\"{item.FinalPath}\"");
         else
             Shell.Open(DestinationDirectory(item));
@@ -504,6 +566,7 @@ public sealed class DownloadStore : INotifyPropertyChanged
 
     public void Shutdown()
     {
+        timer.Stop();
         PauseAll();
         Save();
     }
@@ -526,7 +589,7 @@ public sealed class DownloadStore : INotifyPropertyChanged
         var active = new HashSet<Guid>();
         foreach (var item in Items)
         {
-            if (item.State != DownloadState.Downloading || item.Kind == DownloadKind.Video) continue;
+            if (item.State != DownloadState.Downloading || item.Kind != DownloadKind.File) continue;
             active.Add(item.Id);
             if (samples.TryGetValue(item.Id, out var s))
             {
@@ -541,7 +604,6 @@ public sealed class DownloadStore : INotifyPropertyChanged
             samples[item.Id] = (item.ReceivedBytes, now);
         }
         foreach (var id in samples.Keys.Where(k => !active.Contains(k)).ToList()) samples.Remove(id);
-        DetailWindows.RefreshTitles(Items);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         tickCount++;
         if (active.Count > 0 && tickCount % 10 == 0) Save();   // segment state to disk every 5 s

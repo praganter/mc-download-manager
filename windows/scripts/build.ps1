@@ -10,8 +10,8 @@ $Build = Join-Path $Root 'build'
 $Publish = Join-Path $Build 'publish'
 $Version = ([xml](Get-Content 'src\MCDownloadManager.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 
-Write-Host '> Tools (yt-dlp, ffmpeg)'
-if (-not ((Test-Path 'Tools\yt-dlp.exe') -and (Test-Path 'Tools\ffmpeg.exe'))) { & "$PSScriptRoot\fetch-tools.ps1" }
+Write-Host '> Tools (yt-dlp, ffmpeg, aria2)'
+if (-not ((Test-Path 'Tools\yt-dlp.exe') -and (Test-Path 'Tools\ffmpeg.exe') -and (Test-Path 'Tools\aria2c.exe'))) { & "$PSScriptRoot\fetch-tools.ps1" }
 
 Write-Host '> Firefox add-on'
 & "$PSScriptRoot\pack-firefox.ps1"
@@ -30,6 +30,7 @@ if (Test-Path $Signed) {
     Copy-Item (Join-Path $Build "mc-download-manager-firefox-$ExtVersion.xpi") (Join-Path $Publish 'FirefoxExtension-unsigned.xpi')
 }
 
+Copy-Item -LiteralPath (Join-Path $Root 'THIRD-PARTY.txt'), (Join-Path $Root 'LICENSE') -Destination $Publish
 Write-Host '> Zip'
 $Zip = Join-Path $Build "MC-Download-Manager-$Version-win-x64.zip"
 if (Test-Path $Zip) { Remove-Item $Zip }

@@ -2,9 +2,48 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:MCDM"
-        Width="580" Height="560" MinWidth="520" MinHeight="250"
+        Width="710" Height="610" MinWidth="620" MinHeight="330" WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/MCDownloadManager;component/Resources/app.ico">
-    <Grid Margin="16">
+    <DockPanel Margin="16">
+        <ComboBox DockPanel.Dock="Top" x:Name="Picker" Margin="0,0,0,14" HorizontalContentAlignment="Stretch"
+                  SelectionChanged="Picked">
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Opacity="0.72" Margin="16,0,12,0" Text="{Binding StatusText}" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" MaxWidth="435"/>
+                    </DockPanel>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Grid>
+        <DockPanel x:Name="SelectionPanel" Visibility="Collapsed">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" Text="{l:T 'Select files'}"/>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,6,0,8" TextWrapping="Wrap"
+                       Text="{l:T 'BitTorrent uploads pieces during download and stops sharing when finished. Partial files are kept if you cancel.'}"/>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <Button DockPanel.Dock="Right" Content="{l:T 'Start Download'}" x:Name="StartFiles" Click="StartFiles_Click"/>
+                <Button DockPanel.Dock="Right" Content="{l:T 'Cancel'}" Margin="8,0" Click="CancelSelection_Click"/>
+                <TextBlock VerticalAlignment="Center" x:Name="SelectedTotal"/>
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="{l:T 'Select all'}" Click="SelectAll_Click" Margin="0,0,8,0"/>
+                <Button Content="{l:T 'Select none'}" Click="Clear_Click"/>
+            </StackPanel>
+            <ListBox x:Name="Files" SelectionMode="Multiple" SelectionChanged="FileSelectionChanged"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="4,3">
+                            <CheckBox Focusable="False" IsHitTestVisible="False" Margin="0,0,8,0"
+                                      IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=OneWay}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Margin="8,0,0,0"/>
+                            <TextBlock Text="{Binding Path}" ToolTip="{Binding Path}" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
         <!-- While downloading -->
         <DockPanel x:Name="ActivePanel">
             <Grid x:Name="Info" DockPanel.Dock="Top">
@@ -41,6 +80,7 @@
             </Grid>
             <ProgressBar x:Name="Progress" DockPanel.Dock="Top" Height="6" Maximum="1" Margin="0,12"/>
             <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                <Button x:Name="ChangeFolder" Content="{l:T 'Change folder…'}" Click="ChangeFolder_Click" Margin="0,0,8,0"/>
                 <Button x:Name="DetailsButton" Click="Details_Click" Margin="0,0,12,0"/>
                 <CheckBox x:Name="AutoClose" Content="{l:T 'Close when completed'}" VerticalAlignment="Center"
                           IsChecked="{Binding AutoCloseDetail, Source={x:Static l:AppSettings.Shared}}"/>
@@ -50,6 +90,7 @@
             <DockPanel x:Name="DetailsPanel" Margin="0,14,0,0">
                 <TextBlock x:Name="DetailsCaption" DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                 <l:SegmentBar x:Name="Bar" DockPanel.Dock="Top" Height="12" Margin="0,0,0,8"/>
+                <Grid>
                 <DataGrid x:Name="Connections" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                           GridLinesVisibility="None" RowHeaderWidth="0" MinHeight="140">
                     <DataGrid.Columns>
@@ -61,6 +102,7 @@
                 </DataGrid>
                 <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" MinHeight="140" Visibility="Collapsed"/>
+                </Grid>
             </DockPanel>
         </DockPanel>
 
@@ -104,5 +146,6 @@
         </DockPanel>
 
         <TextBlock x:Name="RemovedText" Text="{l:T 'This download was removed from the list.'}" Visibility="Collapsed"/>
-    </Grid>
+        </Grid>
+    </DockPanel>
 </Window>

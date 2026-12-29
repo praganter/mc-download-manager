@@ -42,6 +42,7 @@
                     <CheckBox Content="{l:T 'Start in the notification area without opening the main window'}" IsChecked="{Binding StartInTray}" Margin="0,2"/>
                     <TextBlock Style="{StaticResource Caption}" Text="{l:T 'The app keeps running in the notification area so browser extensions can hand over downloads at any time. Closing the window does not quit; use Quit from the tray icon.'}"/>
 
+                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Content="{l:T 'Set up magnet links and .torrent files…'}" Click="Associations_Click"/>
                     <TextBlock Style="{StaticResource Section}" Text="{l:T 'Updates'}"/>
                     <CheckBox Content="{l:T 'Check for updates automatically (GitHub Releases)'}" IsChecked="{Binding CheckForUpdates}"/>
                     <DockPanel Margin="0,8,0,0">
@@ -73,11 +74,20 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="16,4,16,16">
                     <TextBlock Style="{StaticResource Section}" Text="{l:T 'Browser extensions'}"/>
-                    <TextBlock Style="{StaticResource Caption}" Text="{l:T 'The guided setup walks you through each installed browser one at a time: Google Chrome, Microsoft Edge and Brave (loaded from a folder), Firefox (signed add-on, one click).'}"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:T 'The guided setup walks you through each installed browser one at a time: Chrome, Edge, Brave, Opera and Firefox.'}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
                         <Button Content="{l:T 'Open Setup Wizard…'}" Click="Wizard_Click" Margin="0,0,8,0"/>
                         <Button Content="{l:T 'Refresh Status'}" Click="Refresh_Click"/>
                     </StackPanel>
+                    <TextBlock Style="{StaticResource Section}" Text="{l:T 'Leave downloads in the browser'}"/>
+                    <DockPanel Margin="0,4,0,4">
+                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{l:T 'Add site'}" Click="AddSite_Click"/>
+                        <TextBox x:Name="SiteInput" ToolTip="example.org"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,10">
+                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{l:T 'Remove'}" Click="RemoveSite_Click"/>
+                        <ComboBox x:Name="Sites"/>
+                    </DockPanel>
                     <ItemsControl x:Name="BrowserList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

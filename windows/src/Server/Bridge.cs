@@ -99,7 +99,7 @@ public sealed class LocalServer(int port, Func<HttpRequest, Task<HttpResponse>> 
         {
             head.Append($"Access-Control-Allow-Origin: {origin}\r\n")
                 .Append("Vary: Origin\r\n")
-                .Append("Access-Control-Allow-Headers: Content-Type, X-MCDM-Extension, X-MCDM-Extension-Id\r\n")
+                .Append("Access-Control-Allow-Headers: Content-Type, X-MCDM-Extension, X-MCDM-Extension-Id, X-MCDM-Extension-Version\r\n")
                 .Append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n")
                 // Chrome Private/Local Network Access preflights for loopback targets.
                 .Append("Access-Control-Allow-Private-Network: true\r\n")
@@ -139,6 +139,8 @@ public sealed class ServerController : INotifyPropertyChanged
             restartTimer.Start();
         };
     }
+
+    public void Stop() { restartTimer.Stop(); server?.Stop(); }
 
     public bool IsExtensionConnected(string browser, double withinSeconds = 120) =>
         ExtensionConnections.TryGetValue(browser, out var d) && (DateTime.Now - d).TotalSeconds < withinSeconds;
@@ -196,7 +198,24 @@ public sealed class ServerController : INotifyPropertyChanged
         return host == $"127.0.0.1:{Port}" || host == $"localhost:{Port}" || host == $"[::1]:{Port}";
     }
 
-    void NoteConnection(HttpRequest req)
+    readonly HashSet<string> warnedBrowsers = [];
+    async void CheckExtension(string browser)
+    {
+        if (BrowserIntegration.BundledVersion is not string expected ||
+            ExtensionVersions.GetValueOrDefault(browser) == expected ||
+            !BrowserIntegration.All.Any(b => b.Id == browser) || !warnedBrowsers.Add(browser)) return;
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        if (ExtensionVersions.GetValueOrDefault(browser) == expected || !settings.OnboardingDone) return;
+        var name = BrowserIntegration.All.First(b => b.Id == browser).Name;
+        var (action, _) = Dialogs.Ask(L.T("Update browser extension"),
+            L.T("Reload the extension in %@ or run the setup wizard again.", name),
+            [L.T("Go to Settings"), L.T("Not now")]);
+        if (action == 0) App.ShowSettings(2);
+    }
+
+    public Dictionary<string, string> ExtensionVersions { get; } = [];
+
+    string NoteConnection(HttpRequest req)
     {
         var browser = "other";
         var origin = req.Headers.GetValueOrDefault("origin");
@@ -206,7 +225,7 @@ public sealed class ServerController : INotifyPropertyChanged
             else if (origin.StartsWith("moz-extension://")) browser = "firefox";
         }
         var h = req.Headers.GetValueOrDefault("x-mcdm-extension")?.ToLowerInvariant();
-        if (h is "chrome" or "brave" or "edge" or "firefox" or "safari") browser = h;
+        if (h is "chrome" or "opera" or "brave" or "edge" or "firefox" or "safari") browser = h;
         int q = req.Path.IndexOf('?');
         if (q >= 0)
             foreach (var pair in req.Path[(q + 1)..].Split('&'))
@@ -225,6 +244,9 @@ public sealed class ServerController : INotifyPropertyChanged
             if (UnpackedIds.Value.TryGetValue(id, out var kind)) browser = kind;
         }
         ExtensionConnections[browser] = DateTime.Now;
+        ExtensionVersions[browser] = req.Headers.GetValueOrDefault("x-mcdm-extension-version") ?? "";
+        CheckExtension(browser);
+        return browser;
     }
 
     static readonly Lazy<Dictionary<string, string>> UnpackedIds = new(() =>
@@ -238,7 +260,7 @@ public sealed class ServerController : INotifyPropertyChanged
         if (!ExtensionRequest(req) || !HostAllowed(req.Headers.GetValueOrDefault("host")))
             return Json(new { ok = false, error = "forbidden" }, 403);
         if (req.Method == "OPTIONS") return Json(new { ok = true });
-        NoteConnection(req);
+        var browser = NoteConnection(req);
         var path = req.Path.Split('?', 2)[0];
 
         switch (req.Method, path)
@@ -252,6 +274,9 @@ public sealed class ServerController : INotifyPropertyChanged
                     ytdlp = VideoDownloader.LocateYtDlp(settings.YtdlpPath) != null,
                     active = store.ActiveCount,
                     captureExtensions = settings.CaptureExtensions,
+                    extensionVersion = BrowserIntegration.BundledVersion,
+                    browserOnlySites = settings.BrowserOnlySites,
+                    bypassHosts = store.BypassHosts,
                 });
 
             case ("GET", "/downloads"):
@@ -283,6 +308,7 @@ public sealed class ServerController : INotifyPropertyChanged
                     FileName = Str(obj, "filename"),
                     Referer = Str(obj, "referer"),
                     UserAgent = Str(obj, "userAgent"),
+                    SourceBrowser = browser,
                     CookieHeader = Str(obj, "cookieHeader"),
                     Kind = Str(obj, "kind") == "video" ? DownloadKind.Video : DownloadKind.File,
                 };
@@ -298,6 +324,16 @@ public sealed class ServerController : INotifyPropertyChanged
                 return Json(new { ok = true, id = item.Id.ToString().ToUpperInvariant() });
             }
 
+            case ("POST", "/site"):
+            {
+                JsonObject? obj = null;
+                try { obj = JsonNode.Parse(req.Body) as JsonObject; } catch (JsonException) { }
+                if (AppSettings.SiteKey(Str(obj, "host")) is not { } site ||
+                    obj?["browserOnly"] is not JsonValue setting || !setting.TryGetValue<bool>(out var enabled))
+                    return Json(new { ok = false, error = "host and browserOnly required" }, 400);
+                settings.SetBrowserOnly(site, enabled);
+                return Json(new { ok = true, browserOnlySites = settings.BrowserOnlySites });
+            }
             case ("POST", "/action"):
             {
                 JsonObject? obj = null;

@@ -106,7 +106,7 @@ public partial class SettingsWindow : Window
         YtDlpButton.IsEnabled = DenoButton.IsEnabled = !installer.Busy;
         InstallProgress.Visibility = installer.Busy ? Visibility.Visible : Visibility.Collapsed;
         InstallProgress.Value = installer.Progress;
-        InstallMessage.Text = installer.Message ?? "";
+        InstallMessage.Text = installer.Message ?? (installer.AvailableVersion is string available ? L.T("Update available: yt-dlp %@", available) : "");
 
         var deno = VideoDownloader.LocateDeno();
         DenoText.Text = deno == null ? L.T("deno not installed (needed for YouTube)") : installer.DenoVersion ?? "deno";
@@ -121,10 +121,34 @@ public partial class SettingsWindow : Window
         EffectiveArgs.Text = L.T("Effective arguments: %@", string.Join(" ", settings.YtdlpFormatArguments));
     }
 
+    void AddSite_Click(object sender, RoutedEventArgs e)
+    {
+        var host = SiteInput.Text.Trim();
+        if (Uri.TryCreate(host, UriKind.Absolute, out var u)) host = u.Host;
+        if (AppSettings.SiteKey(host) == null) { SiteInput.SelectAll(); SiteInput.Focus(); return; }
+        settings.SetBrowserOnly(host, true);
+        SiteInput.Clear();
+    }
+
+    void RemoveSite_Click(object sender, RoutedEventArgs e)
+    {
+        if (Sites.SelectedItem is string h) settings.SetBrowserOnly(h, false);
+    }
+
+    void Associations_Click(object sender, RoutedEventArgs e) => TorrentLinks.Register();
+
     void RefreshBrowsers()
     {
+        if (Sites.ItemsSource is not string[] present || !present.SequenceEqual(settings.BrowserOnlySites))
+        {
+            Sites.ItemsSource = settings.BrowserOnlySites.ToArray();
+            Sites.SelectedIndex = 0;
+        }
         BrowserList.ItemsSource = BrowserIntegration.InstalledBrowsers.Select(b =>
         {
+            if (server.IsExtensionConnected(b.Id, 3600) && BrowserIntegration.BundledVersion is string v &&
+                server.ExtensionVersions.GetValueOrDefault(b.Id) != v)
+                return new BrowserRow(b.Name, b.Icon, L.T("Update extension via setup"), (Brush)FindResource("Bad"));
             if (server.IsExtensionConnected(b.Id, 3600)) return new BrowserRow(b.Name, b.Icon, "✓ " + L.T("Connected"), (Brush)FindResource("Ok"));
             if (b.IsChromium && BrowserIntegration.FilesPrepared(b)) return new BrowserRow(b.Name, b.Icon, L.T("Files prepared, not loaded yet"), Foreground);
             return new BrowserRow(b.Name, b.Icon, L.T("Not installed"), Foreground);

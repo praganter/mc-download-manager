@@ -20,7 +20,7 @@ PrivilegesRequired=lowest
 OutputBaseFilename=MC-Download-Manager-{#AppVersion}-setup
 SetupIconFile=..\src\Resources\app.ico
 UninstallDisplayIcon={app}\MCDownloadManager.exe
-Compression=lzma2/max
+Compression=lzma2/normal
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -48,7 +48,13 @@ Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.mesutcevik.
 Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.mesutcevik.mcdownloadmanager"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\com.mesutcevik.mcdownloadmanager"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Chromium\NativeMessagingHosts\com.mesutcevik.mcdownloadmanager"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Opera Software\NativeMessagingHosts\com.mesutcevik.mcdownloadmanager"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Mozilla\NativeMessagingHosts\com.mesutcevik.mcdownloadmanager"; Flags: uninsdeletekey
+
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueName: "MC Download Manager"; ValueType: none; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\MCDownloadManager\Capabilities"; ValueType: none; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MCDM.Torrent"; ValueType: none; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MCDM.Magnet"; ValueType: none; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\MCDownloadManager.exe"; Description: "{cm:LaunchProgram,MC Download Manager}"; Flags: nowait postinstall skipifsilent

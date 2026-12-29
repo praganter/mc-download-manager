@@ -13,7 +13,7 @@ public partial class AddDownloadWindow : Window
         try
         {
             var s = Clipboard.ContainsText() ? Clipboard.GetText().Trim() : "";
-            if (s.StartsWith("http") && !s.Contains('\n')) UrlBox.Text = s;
+            if ((s.StartsWith("http") || s.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase)) && !s.Contains('\n')) UrlBox.Text = s;
         }
         catch { }
         Loaded += (_, _) => { UrlBox.Focus(); UrlBox.SelectAll(); };
@@ -30,8 +30,19 @@ public partial class AddDownloadWindow : Window
         try { if (Clipboard.ContainsText()) UrlBox.Text = Clipboard.GetText(); } catch { }
     }
 
+    void Torrent_Click(object sender, RoutedEventArgs e)
+    {
+        if (TorrentLinks.Pick(this)) Close();
+    }
+
     void Download_Click(object sender, RoutedEventArgs e)
     {
+        if (UrlBox.Text.Split('\n','\r').Any(line => line.TrimStart().StartsWith("magnet:", StringComparison.OrdinalIgnoreCase)
+            && (!Uri.TryCreate(line.Trim(), UriKind.Absolute, out var u) || TorrentEngine.Normalize(u) == null)))
+        {
+            Dialogs.Info(L.T("Invalid magnet link."), L.T("Only BitTorrent v1 magnets are supported."), true);
+            return;
+        }
         int segments = SegmentsBox.SelectedIndex;
         App.Store.AddUrls(UrlBox.Text, VideoBox.IsChecked == true ? DownloadKind.Video : DownloadKind.File, segments == 0 ? null : segments);
         Close();

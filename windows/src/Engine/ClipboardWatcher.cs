@@ -49,7 +49,7 @@ public static class ClipboardWatcher
         // Only react when the clipboard holds nothing but links, and the links point at files of a captured type.
         if (UrlOnlyContent(text) is not { } onlyUrls) return;
         var exts = settings.CaptureExtensions;
-        var urls = onlyUrls.Where(u => CaptureTypes.Matches(u, exts) && !AskedUrls.Contains(u.AbsoluteUri)).ToList();
+        var urls = onlyUrls.Where(u => (u.Scheme == "magnet" || CaptureTypes.Matches(u, exts)) && !AskedUrls.Contains(u.AbsoluteUri)).ToList();
         if (urls.Count == 0) return;
         Remember(urls);
         Ask(urls, fromClipboard: true);
@@ -78,7 +78,7 @@ public static class ClipboardWatcher
         foreach (var line in lines)
         {
             if (line.Contains(' ') || !Uri.TryCreate(line, UriKind.Absolute, out var url)
-                || url.Scheme is not ("http" or "https") || url.Host.Length == 0) return null;
+                || !TorrentEngine.Accepts(url)) return null;
             if (!urls.Contains(url)) urls.Add(url);
         }
         return urls;
@@ -107,6 +107,13 @@ public static class ClipboardWatcher
         {
             heading = fromClipboard ? L.T("%lld links were copied. Download them?", urls.Count) : L.T("Download the %lld pasted links?", urls.Count);
             body = string.Join("\n", urls.Take(6).Select(u => u.AbsoluteUri)) + (urls.Count > 6 ? "\n…" : "");
+        }
+        if (urls.All(u => u.Scheme == "magnet"))
+        {
+            var result = Dialogs.Ask(heading, body, [L.T("Download"), L.T("Cancel")]);
+            if (result.Button == 0) foreach (var u in urls) store.Add(new NewDownloadRequest(u));
+            prompting = false;
+            return;
         }
         bool preferVideo = urls.All(LooksLikeVideoPage);
         string[] buttons = preferVideo

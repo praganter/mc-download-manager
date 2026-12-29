@@ -52,10 +52,11 @@ public partial class MainWindow : Window
         Table.ItemsSource = view;
 
         store.PropertyChanged += OnStoreTick;
-        store.Items.CollectionChanged += (_, _) => Refresh();
+        store.Items.CollectionChanged += ItemsChanged;
         server.PropertyChanged += OnStoreTick;
         Closed += (_, _) =>
         {
+            store.Items.CollectionChanged -= ItemsChanged;
             store.PropertyChanged -= OnStoreTick;
             server.PropertyChanged -= OnStoreTick;
         };
@@ -75,6 +76,9 @@ public partial class MainWindow : Window
         return q.Length == 0 || i.FileName.Contains(q, StringComparison.CurrentCultureIgnoreCase)
                              || i.Url.AbsoluteUri.Contains(q, StringComparison.CurrentCultureIgnoreCase);
     }
+
+    void ItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => Refresh();
+    void Torrent_Click(object sender, RoutedEventArgs e) => TorrentLinks.Pick(this);
 
     void OnStoreTick(object? sender, PropertyChangedEventArgs e) => UpdateStatus();
 
@@ -145,6 +149,8 @@ public partial class MainWindow : Window
         }
         Add(L.T("Open Download Window"), () => items.ForEach(i => DetailWindows.Show(i.Id, store)));
         menu.Items.Add(new Separator());
+        if (items.Any(i => i.State == DownloadState.Queued && i.WaitingForStart))
+            Add(L.T("Start Download"), () => items.Where(i => i.State == DownloadState.Queued).ToList().ForEach(i => store.Resume(i.Id)));
         if (items.Any(i => i.State.IsActive() || i.State == DownloadState.Queued))
         {
             Add(L.T("Pause"), () => items.ForEach(i => store.Pause(i.Id)));
@@ -156,6 +162,8 @@ public partial class MainWindow : Window
         {
             var item = items[0];
             menu.Items.Add(new Separator());
+            if (item.Kind == DownloadKind.File && item.State == DownloadState.Failed)
+                Add(L.T("Download in Browser"), () => store.HandOff(item));
             Add(L.T("Copy URL"), () => { try { Clipboard.SetText(item.Url.AbsoluteUri); } catch { } });
             if (item.State == DownloadState.Completed)
             {
@@ -165,7 +173,7 @@ public partial class MainWindow : Window
         }
         menu.Items.Add(new Separator());
         Add(L.T("Remove from List"), () => items.ForEach(i => store.Remove(i.Id)));
-        if (items.Any(i => i.State == DownloadState.Completed))
+        if (items.All(i => i.Kind != DownloadKind.Torrent) && items.Any(i => i.State == DownloadState.Completed))
             Add(L.T("Move File to Recycle Bin and Remove"), () => items.ForEach(i => store.Remove(i.Id, deleteFile: true)));
     }
 
@@ -186,6 +194,11 @@ public partial class MainWindow : Window
             new AddDownloadWindow { Owner = this }.ShowDialog();
             e.Handled = true;
         }
+        else if (e.Key == Key.O)
+        {
+            TorrentLinks.Pick(this);
+            e.Handled = true;
+        }
         else if (e.Key == Key.V && Keyboard.FocusedElement is not TextBox)
         {
             try { if (Clipboard.ContainsText()) ClipboardWatcher.HandlePaste(Clipboard.GetText()); } catch { }
@@ -200,6 +213,11 @@ public partial class MainWindow : Window
 
     void OnDrop(object sender, DragEventArgs e)
     {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+        {
+            foreach (var path in files) TorrentLinks.Open(path);
+            return;
+        }
         string? text = null;
         if (e.Data.GetDataPresent("UniformResourceLocatorW")) text = ReadUrlFormat(e.Data.GetData("UniformResourceLocatorW"));
         if (text == null && e.Data.GetDataPresent(DataFormats.UnicodeText)) text = e.Data.GetData(DataFormats.UnicodeText) as string;
